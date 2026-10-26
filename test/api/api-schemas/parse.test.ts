@@ -67,3 +67,14 @@ describe('firstInvalidField', () => {
         expect(firstInvalidField(result.error!)).toBeUndefined();
     });
 });
+
+describe('inherited object keys', () => {
+    const Schema = z.object({ name: z.string().min(1) }).passthrough();
+
+    it.each(['constructor', 'toString', '__proto__'])('treats %s as a plain query key', key => {
+        expect(parseQuery(Schema, query(`name=a&${key}=x`)).success).toBe(true);
+        const record = searchParamsToRecord(query(`${key}=x&${key}=y`));
+        expect(Object.getOwnPropertyNames(record)).toEqual([key]);
+        expect(record[key]).toEqual(['x', 'y']);
+    });
+});
