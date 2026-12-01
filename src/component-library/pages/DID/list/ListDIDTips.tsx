@@ -8,7 +8,7 @@ import { HiCog, HiFilter } from 'react-icons/hi';
  * explanation of how search behaves, and it has to stay in step with the search
  * panel's actual types.
  */
-export const ListDIDTips = () => (
+export const ListDIDTips = ({ isAtlasNamingConvention }: { isAtlasNamingConvention?: boolean }) => (
     <ul className="list-disc list-inside space-y-1 px-3 pl-10 pb-3">
         <li>
             <span className="font-medium">Purpose:</span> Filtering DIDs and showing their basic data and metadata.
@@ -30,13 +30,30 @@ export const ListDIDTips = () => (
                 </li>
             </ul>
         </li>
-        <li>
-            <span className="font-medium">Applying DID format:</span> You can either use unified input, where you put{' '}
-            <code className="font-mono">scope:name</code> or open the separated inputs for both of these values by clicking on the{' '}
-            <HiCog className="inline-block align-middle w-4 h-4 shrink-0 mx-0.5" /> icon.
-        </li>
+        {isAtlasNamingConvention && (
+            <li>
+                <span className="font-medium">Applying DID format:</span> You can search for the DID in two ways:{' '}
+                <ul className="list-decimal list-inside space-y-0.5 px-3 pl-5 py-1">
+                    <li>
+                        Using the unified input, where you can put <code className="font-mono">name</code> of the DID and the{' '}
+                        <code className="font-mono">scope</code> would be resolved on its own if the <code className="font-mono">name</code> is
+                        defined without wildcards. Putting here whole <code className="font-mono">scope:name</code> format will also work.
+                    </li>
+                    <li>
+                        By filling in separated inputs for both <code className="font-mono">scope</code> and <code className="font-mono">name</code>{' '}
+                        which show when you click on the <HiCog className="inline-block align-middle w-4 h-4 shrink-0 mx-0.5" /> icon.
+                    </li>
+                </ul>
+            </li>
+        )}
         <li>
             <span className="font-medium">Scope:</span> Must be specified, there is no possibility of finding DID without its properly defined scope.
+            {isAtlasNamingConvention && (
+                <>
+                    {' '}
+                    For ATLAS, <code className="font-mono">scope</code> can be resolved from properly defined <code className="font-mono">name</code>.
+                </>
+            )}
         </li>
         <li>
             <span className="font-medium">Name:</span> You can use proper name of a DID, or a caption with wildcards{' '}

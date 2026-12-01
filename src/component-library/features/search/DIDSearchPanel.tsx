@@ -1,4 +1,4 @@
-import React, { ChangeEvent, useEffect, useRef, useState } from 'react';
+import React, { ChangeEvent, useContext, useEffect, useRef, useState } from 'react';
 import { DIDType, DIDFilterOperator } from '@/lib/core/entity/rucio';
 import { useToast } from '@/lib/infrastructure/hooks/useToast';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/component-library/atoms/form/select';
@@ -11,6 +11,7 @@ import { DateInput } from '@/component-library/atoms/legacy/input/DateInput/Date
 import { TimeInput } from '@/component-library/atoms/legacy/input/TimeInput/TimeInput';
 import { Alert } from '@/component-library/atoms/feedback/Alert';
 import { parseDIDPattern, SCOPE_DELIMITER } from '../utils/parsers';
+import { UserNameTheme } from '@/app/(rucio)/dids/ListDIDClient';
 
 const emptyToastMessage = 'Please specify both scope and name before the search.';
 const delimiterToastMessage = 'Neither scope nor name should contain ":".';
@@ -34,6 +35,7 @@ interface SearchPanelProps {
     isRunning: boolean;
     autoSearch?: boolean;
     initialType?: DIDType;
+    isAtlasNamingConvention?: boolean;
     onSearchStart?: (params: DIDSearchParams) => void;
 }
 
@@ -77,12 +79,12 @@ const DIDFilterField = ({ label, children }: { label: string; children: React.Re
 );
 
 export const DIDSearchPanel = (props: SearchPanelProps) => {
+    const userName = useContext(UserNameTheme);
+
     // Try retrieving initial search parameters
-    let initialScope: string | undefined, initialName: string | undefined;
-    const initialPatternParts = props.initialPattern?.split(SCOPE_DELIMITER);
-    if (initialPatternParts && initialPatternParts.length === 2) {
-        [initialScope, initialName] = initialPatternParts;
-    }
+    const initialPatternParts = parseDIDPattern(props.initialPattern, userName, props.isAtlasNamingConvention);
+    const initialScope = initialPatternParts.scope;
+    const initialName = initialPatternParts.name;
 
     const [initialPatternError, setInitialPatternError] = useState<string | null>(null);
 
@@ -93,7 +95,7 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
         }
     }, []);
 
-    const [scopeFromManual, setScopeFromManual] = useState<string | null>(initialScope ?? null);
+    const [scopeFromManual, setScopeFromManual] = useState<string | null>(initialScope?.length === 0 ? null : initialScope);
     const [nameFromManual, setNameFromManual] = useState<string | null>(initialName ?? null);
     const [pattern, setPattern] = useState<string | null>(props.initialPattern ?? null);
 
@@ -203,19 +205,16 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
 
         let scope: string | null, name: string | null;
 
-        if (manual) {
+        if (!props.isAtlasNamingConvention || manual) {
             if (!validateScopeFromManual() || !validateNameFromManual()) return;
             scope = scopeFromManual;
             name = nameFromManual;
         } else {
-            const parsed = parseDIDPattern(pattern);
+            const parsed = parseDIDPattern(pattern, userName, props.isAtlasNamingConvention);
             scope = parsed.scope;
             name = parsed.name;
 
-            if (!validateScopeAndName(scope, name) || !validateDIDFilters(type, DIDFilterKeys, toast)) {
-                setIsManualExpanded(true);
-                return;
-            }
+            if (!validateScopeAndName(scope, name) || !validateDIDFilters(type, DIDFilterKeys, toast)) return;
         }
 
         // Call onSearchStart callback if provided
@@ -232,6 +231,10 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
                 lengthValue: lengthValue || undefined,
             });
         }
+
+        setPattern(scope + SCOPE_DELIMITER + name);
+        setScopeFromManual(scope);
+        setNameFromManual(name);
 
         const params = new URLSearchParams({
             query: `${scope}${SCOPE_DELIMITER}${name}`,
@@ -295,7 +298,7 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
     };
 
     return (
-        <div className="flex flex-col space-y-4 w-full">
+        <div className="flex flex-col gap-y-4 w-full">
             {/* Alert for invalid initial pattern */}
             {initialPatternError && <Alert variant="warning" message={initialPatternError} onClose={() => setInitialPatternError(null)} />}
 
@@ -303,31 +306,23 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
                 Mobile (flex-col): order is inputs → filters → search button so the disclosure panel sits next to its trigger.
                 Desktop (flex-row + flex-wrap): inputs + search button share one line; filters wrap to a full-width line below. */}
             <div className="flex flex-col md:flex-row md:flex-wrap md:items-start gap-y-4 md:gap-x-2">
-                <div className="order-1 flex flex-col md:flex-1 min-w-0 sm:flex-row space-y-2 sm:space-x-2 sm:space-y-0">
-                    <Select onValueChange={value => setType(value as DIDType)} defaultValue={type}>
-                        <SelectTrigger className="w-full sm:w-48">
-                            <SelectValue placeholder="Type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value={DIDType.ALL}>All</SelectItem>
-                                <SelectItem value={DIDType.CONTAINER}>Container</SelectItem>
-                                <SelectItem value={DIDType.DATASET}>Dataset</SelectItem>
-                                <SelectItem value={DIDType.FILE}>File</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <div className="w-full flex flex-row space-x-2 items-center">
-                        <Input
-                            className="w-full"
-                            ref={scopeAndNameInputRef}
-                            placeholder="scope:name"
-                            defaultValue={props.initialPattern}
-                            onChange={(event: ChangeEvent<HTMLInputElement>) => setPattern(event.target.value)}
-                            onEnterKey={onSearch}
-                        />
+                <div className="order-1 flex flex-col md:flex-1 min-w-0 sm:flex-row sm:gap-x-2 space-y-2  sm:space-y-0">
+                    <div className="flex flex-row gap-x-2">
+                        <Select onValueChange={value => setType(value as DIDType)} defaultValue={type}>
+                            <SelectTrigger className="w-full sm:w-48">
+                                <SelectValue placeholder="Type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectItem value={DIDType.ALL}>All</SelectItem>
+                                    <SelectItem value={DIDType.CONTAINER}>Container</SelectItem>
+                                    <SelectItem value={DIDType.DATASET}>Dataset</SelectItem>
+                                    <SelectItem value={DIDType.FILE}>File</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                         <Button
-                            className="px-3"
+                            className="px-3 flex sm:hidden"
                             variant="neutral"
                             onClick={toggleFilters}
                             aria-expanded={isFilterExpanded}
@@ -336,16 +331,77 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
                             <HiFilter className="mr-1" />
                             {isFilterExpanded ? <HiChevronUp /> : <HiChevronDown />}
                         </Button>
+                        {props.isAtlasNamingConvention && (
+                            <Button
+                                className="px-3 flex sm:hidden"
+                                variant="neutral"
+                                onClick={toggleManual}
+                                aria-expanded={isManualExpanded}
+                                aria-label="Toggle manual input"
+                            >
+                                <HiCog className="mr-1" />
+                                {isManualExpanded ? <HiChevronUp /> : <HiChevronDown />}
+                            </Button>
+                        )}
+                    </div>
+
+                    <div className="w-full flex flex-row flex-1 md:flex-row gap-x-2 items-center">
+                        {props.isAtlasNamingConvention ? (
+                            <Input
+                                className="w-full"
+                                ref={scopeAndNameInputRef}
+                                placeholder="DID name or scope:name"
+                                value={pattern ?? ''}
+                                onChange={(event: ChangeEvent<HTMLInputElement>) => setPattern(event.target.value)}
+                                onEnterKey={onSearch}
+                            />
+                        ) : (
+                            <div className="flex flex-col sm:flex-row flex-1 gap-2 items-center">
+                                <Input
+                                    ref={scopeInputRef}
+                                    placeholder="scope"
+                                    value={scopeFromManual ?? ''}
+                                    onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                                        setScopeFromManual(event.target.value);
+                                    }}
+                                    onEnterKey={event => onSearch(event)}
+                                    onKeyDown={onScopeArrowDown}
+                                />
+                                <span className="hidden sm:flex text-neutral-900 dark:text-neutral-100 font-bold">:</span>
+                                <Input
+                                    ref={nameInputRef}
+                                    placeholder="name"
+                                    value={nameFromManual ?? ''}
+                                    onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                                        setNameFromManual(event.target.value);
+                                    }}
+                                    onEnterKey={event => onSearch(event)}
+                                    onKeyDown={onNameArrowDown}
+                                />
+                            </div>
+                        )}
                         <Button
-                            className="px-3"
+                            className="px-3 hidden sm:flex"
                             variant="neutral"
-                            onClick={toggleManual}
-                            aria-expanded={isManualExpanded}
-                            aria-label="Toggle manual input"
+                            onClick={toggleFilters}
+                            aria-expanded={isFilterExpanded}
+                            aria-label="Toggle filters"
                         >
-                            <HiCog className="mr-1" />
-                            {isManualExpanded ? <HiChevronUp /> : <HiChevronDown />}
+                            <HiFilter className="mr-1" />
+                            {isFilterExpanded ? <HiChevronUp /> : <HiChevronDown />}
                         </Button>
+                        {props.isAtlasNamingConvention && (
+                            <Button
+                                className="px-3 hidden sm:flex"
+                                variant="neutral"
+                                onClick={toggleManual}
+                                aria-expanded={isManualExpanded}
+                                aria-label="Toggle manual input"
+                            >
+                                <HiCog className="mr-1" />
+                                {isManualExpanded ? <HiChevronUp /> : <HiChevronDown />}
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -356,23 +412,22 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
                             Manual scope and name input
                         </span>
                         <div className="flex flex-col md:flex-row gap-2 space-y-2">
-                            <div className="flex flex-row flex-1 space-x-2 items-center">
+                            <div className="flex flex-col sm:flex-row flex-1 gap-2 items-center">
                                 <Input
                                     ref={scopeInputRef}
                                     placeholder="scope"
-                                    className="max-w-[250px]"
-                                    defaultValue={initialScope}
+                                    value={scopeFromManual ?? ''}
                                     onChange={(event: ChangeEvent<HTMLInputElement>) => {
                                         setScopeFromManual(event.target.value);
                                     }}
                                     onEnterKey={event => onSearch(event, true)}
                                     onKeyDown={onScopeArrowDown}
                                 />
-                                <span className="text-neutral-900 dark:text-neutral-100 font-bold">:</span>
+                                <span className="text-neutral-900 dark:text-neutral-100 font-bold hidden sm:flex">:</span>
                                 <Input
                                     ref={nameInputRef}
                                     placeholder="name"
-                                    defaultValue={initialName}
+                                    value={nameFromManual ?? ''}
                                     onChange={(event: ChangeEvent<HTMLInputElement>) => {
                                         setNameFromManual(event.target.value);
                                     }}

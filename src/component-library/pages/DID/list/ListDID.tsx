@@ -2,10 +2,9 @@
 
 import { DIDMetaViewModel, DIDViewModel } from '@/lib/infrastructure/data/view-model/did';
 import { DIDType } from '@/lib/core/entity/rucio';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { StreamingStatus } from '@/lib/infrastructure/hooks/useStreamReader';
 import { SelectionChangedEvent } from 'ag-grid-community';
-import { Heading } from '@/component-library/atoms/misc/Heading';
 import { useToast } from '@/lib/infrastructure/hooks/useToast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListDIDTable } from '@/component-library/pages/DID/list/ListDIDTable';
@@ -15,12 +14,15 @@ import useTableStreaming from '@/lib/infrastructure/hooks/useTableStreaming';
 import { DIDSearchPanel, DIDSearchParams } from '@/component-library/features/search/DIDSearchPanel';
 import { NOTICE_COPY } from '@/component-library/features/search/DIDSearchOverlay';
 import { ListDIDsViewModel } from '@/lib/infrastructure/data/view-model/list-did';
+import { parseDIDPattern, SCOPE_DELIMITER } from '@/component-library/features/utils/parsers';
+import { UserNameTheme } from '@/app/(rucio)/dids/ListDIDClient';
 
 export interface ListDIDProps {
     firstPattern?: string;
     initialData?: DIDViewModel[];
     autoSearch?: boolean;
     initialType?: DIDType;
+    isAtlasNamingConvention?: boolean;
     onSearchStart?: (params: DIDSearchParams) => void;
 }
 
@@ -59,15 +61,18 @@ export const ListDID = (props: ListDIDProps) => {
     // Track if auto-search has already been performed
     const hasAutoSearched = useRef(false);
 
+    const userName = useContext(UserNameTheme);
+
     // Auto-search logic - trigger search when autoSearch=true and grid is ready (only once)
     useEffect(() => {
         if (!hasAutoSearched.current && props.autoSearch && gridApi && props.firstPattern) {
             hasAutoSearched.current = true;
-            const SCOPE_DELIMITER = ':';
-            const patternParts = props.firstPattern.split(SCOPE_DELIMITER);
-            if (patternParts.length === 2) {
+            // let query: string | undefined;
+            const parsed = parseDIDPattern(props.firstPattern, userName, props.isAtlasNamingConvention);
+            if (parsed.scope && parsed.name) {
+                const query = parsed.scope + SCOPE_DELIMITER + parsed.name;
                 const params = new URLSearchParams({
-                    query: props.firstPattern,
+                    query: query,
                     type: props.initialType ?? DIDType.ALL,
                 });
                 const url = '/api/feature/list-dids?' + params;
@@ -150,6 +155,7 @@ export const ListDID = (props: ListDIDProps) => {
                     initialPattern={props.firstPattern}
                     autoSearch={props.autoSearch}
                     initialType={props.initialType}
+                    isAtlasNamingConvention={props.isAtlasNamingConvention}
                     onSearchStart={params => {
                         setMetaRecords([]);
                         setSearchedType(params.type);
