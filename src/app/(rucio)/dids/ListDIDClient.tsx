@@ -4,10 +4,12 @@ import { ListDID } from '@/component-library/pages/DID/list/ListDID';
 import { DIDSearchParams } from '@/component-library/features/search/DIDSearchPanel';
 import { DIDType } from '@/lib/core/entity/rucio';
 import { useRouter, usePathname } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { createContext, useCallback, useState } from 'react';
 import { HiChevronDown, HiInformationCircle } from 'react-icons/hi2';
 import { cn } from '@/component-library/utils';
 import { ListDIDTips } from '@/component-library/pages/DID/list/ListDIDTips';
+import { useFeature } from '@/component-library/features/feature-flags/FeatureProvider';
+import { useSession } from 'next-auth/react';
 
 export interface ListDIDClientProps {
     firstPattern?: string;
@@ -15,7 +17,12 @@ export interface ListDIDClientProps {
     initialType?: DIDType;
 }
 
+export const UserNameTheme = createContext<string | undefined>(undefined);
+
 export const ListDIDClient = (props: ListDIDClientProps) => {
+    const isAtlasNamingConvention = useFeature('dids.atlas_naming_convention');
+    const { data: session } = useSession();
+
     const router = useRouter();
     const pathname = usePathname();
 
@@ -72,14 +79,17 @@ export const ListDIDClient = (props: ListDIDClientProps) => {
                     <span className="font-medium flex flex-1">Tips</span>
                     <HiChevronDown className={cn('w-4 h-4 transition-transform duration-200', isTipsOpen && 'rotate-180')} />
                 </button>
-                {isTipsOpen && <ListDIDTips />}
+                {isTipsOpen && <ListDIDTips isAtlasNamingConvention={isAtlasNamingConvention} />}
             </div>
-            <ListDID
-                firstPattern={props.firstPattern}
-                autoSearch={props.autoSearch}
-                initialType={props.initialType}
-                onSearchStart={handleSearchStart}
-            />
+            <UserNameTheme value={isAtlasNamingConvention ? session?.user.rucioAccount : undefined}>
+                <ListDID
+                    firstPattern={props.firstPattern}
+                    autoSearch={props.autoSearch}
+                    initialType={props.initialType}
+                    onSearchStart={handleSearchStart}
+                    isAtlasNamingConvention={isAtlasNamingConvention}
+                />
+            </UserNameTheme>
         </div>
     );
 };

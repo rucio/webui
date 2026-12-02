@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { ListDIDTips } from '@/component-library/pages/DID/list/ListDIDTips';
 
+jest.mock('react-icons/hi', () => ({
+    HiCog: () => <div data-testid="cog-icon" />,
+    HiFilter: () => <div data-testid="filter-icon" />,
+}));
+
 describe('ListDIDTips', () => {
     it('keeps the existing guidance on purpose, scope, name and metadata filters', () => {
         render(<ListDIDTips />);
@@ -34,5 +39,19 @@ describe('ListDIDTips', () => {
     it('uses no em dashes, per the project copy rule', () => {
         const { container } = render(<ListDIDTips />);
         expect(container.textContent).not.toContain('—');
+    });
+
+    it('shows HiFilter icon for explaining filters', () => {
+        render(<ListDIDTips />);
+        expect(screen.getByTestId('filter-icon')).toBeInTheDocument();
+    });
+
+    it('shows more info for ATLAS unified input', () => {
+        render(<ListDIDTips isAtlasNamingConvention />);
+        const tips = screen.getAllByRole('list')[0];
+        expect(tips).toHaveTextContent(/ATLAS/);
+        expect(tips).toHaveTextContent(/unified input/);
+        expect(tips).toHaveTextContent(/scope would be resolved on its own/);
+        expect(screen.getByTestId('cog-icon')).toBeInTheDocument();
     });
 });
