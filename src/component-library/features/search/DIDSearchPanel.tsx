@@ -214,7 +214,10 @@ export const DIDSearchPanel = (props: SearchPanelProps) => {
             scope = parsed.scope;
             name = parsed.name;
 
-            if (!validateScopeAndName(scope, name) || !validateDIDFilters(type, DIDFilterKeys, toast)) return;
+            if (!validateScopeAndName(scope, name) || !validateDIDFilters(type, DIDFilterKeys, toast)) {
+                setIsManualExpanded(true);
+                return;
+            }
         }
 
         // Call onSearchStart callback if provided
