@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Divider } from '@/component-library/atoms/misc/Divider';
 import { KeyValueRow } from '@/component-library/features/key-value/KeyValueRow';
 import { Field } from '@/component-library/atoms/misc/Field';
@@ -33,7 +33,24 @@ const RuleSectionDivider = () => (
     </div>
 );
 
+/** Grace period so the pointer can travel from the chip onto the popover. */
+const CLOSE_DELAY_MS = 150;
+
 export const DetailsRuleMeta = ({ meta }: { meta: RuleMetaViewModel }) => {
+    const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    const show = () => {
+        clearTimeout(closeTimer.current);
+        setIsPopoverOpen(true);
+    };
+    const hideSoon = () => {
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setIsPopoverOpen(false), CLOSE_DELAY_MS);
+    };
+
+    useEffect(() => () => clearTimeout(closeTimer.current), []);
+
     return (
         <KeyValueWrapper className="w-full p-6 flex flex-col gap-6">
             <div className="w-full flex flex-col lg:flex-row lg:gap-8">
@@ -41,10 +58,17 @@ export const DetailsRuleMeta = ({ meta }: { meta: RuleMetaViewModel }) => {
                     <KeyValueRow name="State">
                         <RuleStateBadge value={meta.state} />
                         {meta.state === RuleState.STUCK && (
-                            <Popover.Root>
+                            <Popover.Root open={isPopoverOpen}>
                                 <Popover.Trigger asChild>
-                                    <button type="button">
-                                        <HiInformationCircle className="text-base-error-800 dark:text-base-error-200 h-6 w-6 shrink-0" />
+                                    <button type="button" onMouseEnter={show} onMouseLeave={hideSoon}>
+                                        <HiInformationCircle
+                                            className={cn(
+                                                `h-6 w-6 shrink-0`,
+                                                isPopoverOpen
+                                                    ? `text-base-error-800 dark:text-base-error-200`
+                                                    : `text-base-error-200 dark:text-base-error-800`,
+                                            )}
+                                        />
                                     </button>
                                 </Popover.Trigger>
 
@@ -52,6 +76,8 @@ export const DetailsRuleMeta = ({ meta }: { meta: RuleMetaViewModel }) => {
                                     <Popover.Content
                                         side="top"
                                         align="center"
+                                        onMouseEnter={show}
+                                        onMouseLeave={hideSoon}
                                         className={cn('text-xs max-w-[500px]', popoverVariants({ variant: 'error' }))}
                                     >
                                         <div className="flex flex-col gap-0.5">
@@ -140,7 +166,7 @@ export const DetailsRuleMeta = ({ meta }: { meta: RuleMetaViewModel }) => {
                                 <NullBadge label="none" />
                             )}
                         </KeyValueRow>
-                        </div>
+                    </div>
                 </div>
             </div>
             <Divider />
