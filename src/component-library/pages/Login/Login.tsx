@@ -332,18 +332,23 @@ export const Login = ({
                     </div>
                 )}
 
-                <div className="flex justify-center flex-col space-y-3 mt-4" aria-label="Choose Login Method">
+                <div className="flex justify-center flex-col space-y-5 mt-4" aria-label="Choose Login Method">
                     {loginViewModel.oidcEnabled && (
                         <div
-                            className={cn('flex flex-row justify-center gap-2', loginViewModel.voList[selectedVOTab].oidcEnabled ? '' : 'hidden')}
+                            className={cn(
+                                'flex flex-col justify-center items-center p-2 gap-2 border border-neutral-200 dark:border-neutral-700 rounded-xl',
+                                loginViewModel.voList[selectedVOTab].oidcEnabled ? '' : 'hidden',
+                            )}
                             aria-label="OIDC Login Buttons"
                         >
+                            <div className="text-center px-3 mt-[-1.25rem] bg-neutral-50 dark:bg-neutral-900">OIDC Providers</div>
                             {loginViewModel.voList[selectedVOTab].oidcProviders.map((provider: OIDCProvider, index: number) => {
                                 return (
                                     <Button
                                         key={index.toString()}
                                         variant="neutral"
                                         onClick={() => handleOIDCSubmit(provider, loginViewModel.voList[selectedVOTab], inputAccount)}
+                                        className="w-full"
                                     >
                                         {provider.iconUrl ? (
                                             // Icons are downloaded locally by the container entrypoint and served
@@ -359,35 +364,48 @@ export const Login = ({
                         </div>
                     )}
 
-                    {loginViewModel.x509Enabled && <Button onClick={() => submitX509(inputAccount)}>x509</Button>}
-
-                    {loginViewModel.userpassEnabled && (
-                        <Button
-                            onClick={() => {
-                                setError(undefined);
-                                setFieldErrors({});
-                                setCurrentView('userpass-form');
-                            }}
-                        >
-                            Userpass
-                        </Button>
-                    )}
-
-                    {!loginViewModel.userpassEnabled && (
-                        <div className="space-y-2 px-2">
-                            <label htmlFor="account-input-nouserpass" className="block text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                                Account <span className="text-neutral-500 dark:text-neutral-500">(optional)</span>
-                            </label>
-                            <Input
-                                id="account-input-nouserpass"
-                                type="text"
-                                value={inputAccount || ''}
-                                onChange={e => setInputAccount(e.target.value || undefined)}
-                                placeholder="Enter account name"
-                                className="w-full"
-                            />
+                    <div className="flex flex-col justify-center items-center p-2 gap-2 border border-brand-600 dark:border-brand-700 rounded-xl">
+                        <div className="text-center px-3 mt-[-1.25rem] bg-neutral-50 dark:bg-neutral-900">
+                            {loginViewModel.voList[selectedVOTab].oidcEnabled ? 'Other login options' : 'Login options'}
                         </div>
-                    )}
+                        {loginViewModel.x509Enabled && (
+                            <Button onClick={() => submitX509(inputAccount)} className="w-full">
+                                x509
+                            </Button>
+                        )}
+
+                        {loginViewModel.userpassEnabled && (
+                            <Button
+                                onClick={() => {
+                                    setError(undefined);
+                                    setFieldErrors({});
+                                    setCurrentView('userpass-form');
+                                }}
+                                className="w-full"
+                            >
+                                Userpass
+                            </Button>
+                        )}
+
+                        {!loginViewModel.userpassEnabled && (
+                            <div className="space-y-2 w-full">
+                                <label
+                                    htmlFor="account-input-nouserpass"
+                                    className="block ml-1 text-sm font-medium text-neutral-900 dark:text-neutral-100"
+                                >
+                                    Account <span className="text-neutral-500 dark:text-neutral-500">(optional)</span>
+                                </label>
+                                <Input
+                                    id="account-input-nouserpass"
+                                    type="text"
+                                    value={inputAccount || ''}
+                                    onChange={e => setInputAccount(e.target.value || undefined)}
+                                    placeholder="Enter account name"
+                                    className="w-full"
+                                />
+                            </div>
+                        )}
+                    </div>
                 </div>
             </motion.div>
         );
@@ -536,7 +554,7 @@ export const Login = ({
                             'flex flex-col items-center justify-between',
                             'border rounded-xl p-4 md:p-6',
                             'border-neutral-300 dark:border-neutral-700',
-                            'bg-neutral-50/90 dark:bg-neutral-900/90',
+                            'bg-neutral-50 dark:bg-neutral-900',
                             'backdrop-blur-xl',
                             'w-[90vw] md:w-[480px] mx-auto',
                             'shadow-lg',

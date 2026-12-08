@@ -4,7 +4,7 @@ import { StoryFn, Meta, StoryObj, Args } from '@storybook/nextjs';
 import { Login } from './Login';
 
 export default {
-    title: 'Components/Pages/Login',
+    title: 'Components/Pages/Login/Legacy',
     component: Login,
 } as Meta<typeof Login>;
 

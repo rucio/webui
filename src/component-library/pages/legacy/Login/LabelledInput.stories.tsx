@@ -2,7 +2,7 @@ import { StoryFn, Meta } from '@storybook/nextjs';
 import { LabelledInput as L } from './LabelledInput';
 
 export default {
-    title: 'Components/Pages/Login',
+    title: 'Components/Pages/Login/Legacy',
     component: L,
 } as Meta<typeof L>;
 
