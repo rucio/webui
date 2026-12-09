@@ -341,7 +341,7 @@ export const Login = ({
                             )}
                             aria-label="OIDC Login Buttons"
                         >
-                            <div className="text-center px-3 mt-[-1.25rem] bg-neutral-50 dark:bg-neutral-900">OIDC Providers</div>
+                            <div className="text-center px-3 -mt-5 bg-neutral-50 dark:bg-neutral-900">OIDC Providers</div>
                             {loginViewModel.voList[selectedVOTab].oidcProviders.map((provider: OIDCProvider, index: number) => {
                                 return (
                                     <Button
@@ -365,7 +365,7 @@ export const Login = ({
                     )}
 
                     <div className="flex flex-col justify-center items-center p-2 gap-2 border border-brand-600 dark:border-brand-700 rounded-xl">
-                        <div className="text-center px-3 mt-[-1.25rem] bg-neutral-50 dark:bg-neutral-900">
+                        <div className="text-center px-3 -mt-5 bg-neutral-50 dark:bg-neutral-900">
                             {loginViewModel.voList[selectedVOTab].oidcEnabled ? 'Other login options' : 'Login options'}
                         </div>
                         {loginViewModel.x509Enabled && (
