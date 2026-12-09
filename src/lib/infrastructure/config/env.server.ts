@@ -32,7 +32,6 @@ export const serverEnvSchema = clientEnvSchema
         // Rucio servers
         RUCIO_HOST: requiredUrl,
         RUCIO_AUTH_HOST: requiredUrl,
-        PARAMS_ENCODING_ENABLED: envBoolean(false),
 
         // Auth.js
         NEXTAUTH_URL: optionalUrl,
