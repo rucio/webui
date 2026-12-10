@@ -31,7 +31,6 @@ describe('server env defaults and parsing', () => {
         expect(env.OIDC_ENABLED).toBe(false);
         expect(env.OIDC_EXPECTED_AUDIENCE_CLAIM).toBe('rucio');
         expect(env.MULTIVO_ENABLED).toBe(false);
-        expect(env.PARAMS_ENCODING_ENABLED).toBe(false);
         expect(env.RULE_ACTIVITY).toBe('User Subscriptions');
         expect(env.AMI_BASE_URL).toBe('https://atlas-ami.cern.ch');
         expect(env.PANDA_BASE_URL).toBe('https://bigpanda.cern.ch');
@@ -44,7 +43,7 @@ describe('server env defaults and parsing', () => {
     });
 
     it.each(['true', 'True', 'TRUE', '1', 'yes', ' on '])('reads %p as true', value => {
-        expect(parse({ PARAMS_ENCODING_ENABLED: value }).PARAMS_ENCODING_ENABLED).toBe(true);
+        expect(parse({ DEV_FORCE_REFRESH_FAIL: value }).DEV_FORCE_REFRESH_FAIL).toBe(true);
     });
 
     it('rejects a boolean it cannot understand instead of silently reading false', () => {
