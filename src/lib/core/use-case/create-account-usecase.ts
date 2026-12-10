@@ -1,7 +1,8 @@
 import { injectable } from 'inversify';
 import { BaseSingleEndpointUseCase } from '@/lib/sdk/usecase';
 import { AuthenticatedRequestModel } from '@/lib/sdk/usecase-models';
-import { checkAccountName, checkAccountType, checkOptionalEmail, toValidationError } from '@/lib/core/utils/account-validation';
+import { checkAccountName, checkAccountType, checkOptionalEmail } from '@/lib/core/utils/account-validation';
+import { toValidationError } from '@/lib/core/utils/validation';
 
 import { CreateAccountError, CreateAccountRequest, CreateAccountResponse } from '@/lib/core/usecase-models/create-account-usecase-models';
 import { CreateAccountInputPort, type CreateAccountOutputPort } from '@/lib/core/port/primary/create-account-ports';

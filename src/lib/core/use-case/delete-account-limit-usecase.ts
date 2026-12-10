@@ -1,7 +1,8 @@
 import { injectable } from 'inversify';
 import { BaseSingleEndpointUseCase } from '@/lib/sdk/usecase';
 import { AuthenticatedRequestModel } from '@/lib/sdk/usecase-models';
-import { checkAccountName, checkRseExpression, toValidationError } from '@/lib/core/utils/account-validation';
+import { checkAccountName, checkRseExpression } from '@/lib/core/utils/account-validation';
+import { toValidationError } from '@/lib/core/utils/validation';
 
 import {
     DeleteAccountLimitError,

@@ -56,12 +56,6 @@ export const checkUpdateOptions = (options: AccountUpdateOptions): string | unde
     return typeError ?? checkOptionalEmail(options.email);
 };
 
-/** The error model a use case returns for a failed check; presenters map it to `validation_error`. */
-export const toValidationError = <T extends BaseErrorResponseModel>(...checks: (string | undefined)[]): T | undefined => {
-    const message = checks.find(m => m !== undefined);
-    return message === undefined ? undefined : ({ status: 'error', code: 400, name: 'ValidationError', message } as T);
-};
-
 export const IDENTITY_TYPE_HINTS: Record<
     Exclude<IdentityType, IdentityType.UNKNOWN>,
     { label: string; placeholder: string; help: string; multiline?: boolean }

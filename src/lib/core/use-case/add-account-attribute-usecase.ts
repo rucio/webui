@@ -1,7 +1,7 @@
 import { injectable } from 'inversify';
 import { BaseSingleEndpointUseCase } from '@/lib/sdk/usecase';
 import { AuthenticatedRequestModel } from '@/lib/sdk/usecase-models';
-import { checkAccountName, checkAttribute, toValidationError } from '@/lib/core/utils/account-validation';
+import { checkAccountName, checkAttribute } from '@/lib/core/utils/account-validation';
 
 import {
     AddAccountAttributeError,
@@ -12,6 +12,7 @@ import { AddAccountAttributeInputPort, type AddAccountAttributeOutputPort } from
 
 import { AccountMutationDTO } from '@/lib/core/dto/account-dto';
 import type AccountGatewayOutputPort from '@/lib/core/port/secondary/account-gateway-output-port';
+import { toValidationError } from '@/lib/core/utils/validation';
 
 @injectable()
 export default class AddAccountAttributeUseCase

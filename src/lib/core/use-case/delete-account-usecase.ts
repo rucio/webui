@@ -1,7 +1,8 @@
 import { injectable } from 'inversify';
 import { BaseSingleEndpointUseCase } from '@/lib/sdk/usecase';
 import { AuthenticatedRequestModel } from '@/lib/sdk/usecase-models';
-import { checkAccountName, toValidationError } from '@/lib/core/utils/account-validation';
+import { checkAccountName } from '@/lib/core/utils/account-validation';
+import { toValidationError } from '@/lib/core/utils/validation';
 
 import { DeleteAccountError, DeleteAccountRequest, DeleteAccountResponse } from '@/lib/core/usecase-models/delete-account-usecase-models';
 import { DeleteAccountInputPort, type DeleteAccountOutputPort } from '@/lib/core/port/primary/delete-account-ports';
