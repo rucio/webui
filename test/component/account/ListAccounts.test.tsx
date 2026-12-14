@@ -48,12 +48,16 @@ jest.mock('@/component-library/pages/Account/list/ListAccountsTable', () => ({
     ListAccountsTable: () => <div data-testid="table" />,
 }));
 
-const renderPage = () =>
-    render(
-        <QueryClientProvider client={new QueryClient()}>
+const renderPage = () => {
+    const client = new QueryClient();
+    const page = () => (
+        <QueryClientProvider client={client}>
             <ListAccounts />
-        </QueryClientProvider>,
+        </QueryClientProvider>
     );
+    const view = render(page());
+    return { ...view, rerenderPage: () => view.rerender(page()) };
+};
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -82,12 +86,65 @@ describe('ListAccounts', () => {
         expect(replace).not.toHaveBeenCalled();
     });
 
-    it('mirrors a new search in the URL with replace', () => {
-        renderPage();
-        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'ab' } });
+    it('clears the Type and requests all active accounts when client navigation removes the query', () => {
+        params = new URLSearchParams('type=SERVICE');
+        const { rerenderPage } = renderPage();
+        expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Service');
+        expect(startStreaming).toHaveBeenCalledWith('/api/feature/list-accounts?accountType=SERVICE');
+
+        params = new URLSearchParams();
+        rerenderPage();
+
+        expect({
+            type: screen.getByRole('combobox', { name: 'Type' }).textContent,
+            requests: startStreaming.mock.calls.map(([url]) => url),
+        }).toEqual({
+            type: 'All',
+            requests: ['/api/feature/list-accounts?accountType=SERVICE', '/api/feature/list-accounts'],
+        });
+        expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('applies a filtered autoSearch deep link to the mounted page', () => {
+        params = new URLSearchParams('identity=old');
+        const { rerenderPage } = renderPage();
+        expect(screen.getByLabelText('Identity')).toHaveValue('old');
+        expect(startStreaming).toHaveBeenCalledWith('/api/feature/list-accounts?identity=old');
+
+        params = new URLSearchParams('account=svc*&type=SERVICE&autoSearch=true');
+        rerenderPage();
+
+        expect(screen.getByLabelText('Name')).toHaveValue('svc*');
+        expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Service');
+        expect(screen.getByLabelText('Identity')).toHaveValue('');
+        expect(startStreaming).toHaveBeenCalledTimes(2);
+        expect(startStreaming).toHaveBeenLastCalledWith('/api/feature/list-accounts?account=svc*&accountType=SERVICE');
+        expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('mirrors a submitted search in the URL without starting it again when the router updates', () => {
+        params = new URLSearchParams('type=GROUP');
+        const { rerenderPage } = renderPage();
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'ab*' } });
+        fireEvent.change(screen.getByLabelText('Identity'), { target: { value: 'CN=ab+org' } });
+        expect(startStreaming).toHaveBeenCalledTimes(1);
+        expect(replace).not.toHaveBeenCalled();
+
         fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-        expect(replace).toHaveBeenCalledWith('/accounts?account=ab', { scroll: false });
-        expect(startStreaming).toHaveBeenLastCalledWith('/api/feature/list-accounts?account=ab');
+        expect(replace).toHaveBeenCalledTimes(1);
+        expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^\/accounts\?/), { scroll: false });
+        params = new URL(replace.mock.calls[0][0], 'https://example.test').searchParams;
+        expect(Object.fromEntries(params)).toMatchObject({ account: 'ab*', type: 'GROUP', identity: 'CN=ab+org' });
+        rerenderPage();
+
+        expect(screen.getByLabelText('Name')).toHaveValue('ab*');
+        expect(screen.getByLabelText('Identity')).toHaveValue('CN=ab+org');
+        expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Group');
+        expect(startStreaming.mock.calls.map(([url]) => url)).toEqual([
+            '/api/feature/list-accounts?accountType=GROUP',
+            '/api/feature/list-accounts?account=ab*&accountType=GROUP&identity=CN%3Dab%2Borg',
+        ]);
+        expect(replace).toHaveBeenCalledTimes(1);
     });
 
     it('offers "Open <name> directly" only for an exact name with zero rows after the stream finished', () => {

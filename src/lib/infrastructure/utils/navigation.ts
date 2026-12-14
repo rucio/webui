@@ -3,6 +3,8 @@
  * Used by SearchBar, CommandPalette, and list pages
  */
 
+import type { KnownAccountType } from '@/lib/core/entity/rucio';
+
 export type SearchType = 'did' | 'rse' | 'rule' | 'generic';
 
 export interface DIDSearchParams {
@@ -125,6 +127,17 @@ export function buildRuleSearchUrl(filters: RuleSearchFilters = {}): string {
  */
 export function buildRuleDetailUrl(ruleId: string): string {
     return `/rule/${ruleId}`;
+}
+
+/** Build the Accounts list URL for an optional name pattern and account type. */
+export function buildAccountsListUrl({ account, type }: { account?: string; type?: KnownAccountType } = {}): string {
+    const params = new URLSearchParams();
+    if (account) params.set('account', account);
+    if (type) params.set('type', type);
+    if (!params.size) return '/accounts';
+
+    params.set('autoSearch', 'true');
+    return `/accounts?${params.toString()}`;
 }
 
 /**

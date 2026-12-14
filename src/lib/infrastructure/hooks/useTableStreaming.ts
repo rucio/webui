@@ -19,13 +19,17 @@ export function isRowRecord(model: BaseViewModel): boolean {
  *
  * @template T - The type of data model to be used in the grid, extending {@link BaseViewModel}.
  * @param {T[]} [initialData] - Optional initial data to populate the grid with.
+ * @param options.replaceRunning - Whether starting a search should replace an active stream.
  * @returns {Object} An object containing the following properties:
  * - `streamingHook` - The hook used for streaming data.
  * - `onGridReady` - Callback function to be used as an event handler for when the grid is ready.
  * - `startStreaming` - Function to start streaming data from a specified URL.
  * - `stopStreaming` - Function to stop the streaming of data.
  */
-export default function useTableStreaming<T extends BaseViewModel>(initialData?: T[], options?: { onMetaRecord?: (record: T) => void }) {
+export default function useTableStreaming<T extends BaseViewModel>(
+    initialData?: T[],
+    options?: { onMetaRecord?: (record: T) => void; replaceRunning?: boolean },
+) {
     const streamingHook = useStreamReader<T>();
     const [gridApi, setGridApi] = useState<GridApi<T> | null>(null);
 
@@ -58,12 +62,14 @@ export default function useTableStreaming<T extends BaseViewModel>(initialData?:
     const isRunning = streamingHook.status === StreamingStatus.RUNNING;
 
     const startStreaming = (url: string, fetchOptions?: RequestInit) => {
-        if (isRunning) {
+        if (isRunning && !options?.replaceRunning) {
             toast(alreadyStreamingToast);
             return;
         }
 
         if (gridApi) {
+            if (isRunning) streamingHook.stop();
+
             // Hide active toasts
             dismiss();
 
