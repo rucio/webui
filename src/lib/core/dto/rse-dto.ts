@@ -54,6 +54,7 @@ export interface RSEUsageDTO extends BaseDTO {
     rse: string;
     source: string;
     used: number;
+    free: number | null;
     total: number;
     files: number;
     updated_at: string;
