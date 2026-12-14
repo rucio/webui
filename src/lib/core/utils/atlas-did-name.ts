@@ -124,6 +124,19 @@ export function parseAtlasDIDName(name: string): AtlasDIDName | null {
     return null;
 }
 
+export function parseAtlasDIDScope(name: string, userName: string | undefined = undefined): string | null {
+    const parsedName = parseAtlasDIDName(name);
+    if (!parsedName) return null;
+
+    if ('project' in parsedName) return parsedName.project;
+    if ('userName' in parsedName) return parsedName.scheme + '.' + parsedName.userName;
+    if ('groupName' in parsedName) return parsedName.scheme + '.' + parsedName.groupName;
+
+    // Only files are left
+    if (!userName) return null;
+    return 'user.' + userName;
+}
+
 /** AMI tags from the Version field; empty for names without one. */
 export function getAtlasAmiTags(name: string): string[] {
     const parsed = parseAtlasDIDName(name);

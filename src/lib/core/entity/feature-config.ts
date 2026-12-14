@@ -37,6 +37,8 @@ export const FEATURE_REGISTRY = {
     'dids.ami_tags': { default: false, pages: [] },
     // ATLAS-only: PanDA task link on DID views + /api/feature/get-panda-task-link
     'dids.panda_task': { default: false, pages: [] },
+    // ATLAS-only: DID unified input
+    'dids.atlas_naming_convention': { default: false, pages: ['/dids'] },
 } as const satisfies Record<string, FeatureDefinition>;
 
 export type FeatureKey = keyof typeof FEATURE_REGISTRY;
