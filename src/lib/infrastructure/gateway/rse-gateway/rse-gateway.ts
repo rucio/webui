@@ -1,4 +1,4 @@
-import { ListRSEsDTO, RSEAttributeDTO, RSEDetailsDTO, RSEProtocolDTO, RSEUsageDTO } from '@/lib/core/dto/rse-dto';
+import { ListRSEsDTO, ListRSEUsageDTO, RSEAttributeDTO, RSEDetailsDTO, RSEProtocolDTO } from '@/lib/core/dto/rse-dto';
 import RSEGatewayOutputPort from '@/lib/core/port/secondary/rse-gateway-output-port';
 import { injectable } from 'inversify';
 import ListRSEsEndpoint from './endpoints/list-rses-endpoint';
@@ -44,9 +44,16 @@ export default class RSEGateway implements RSEGatewayOutputPort {
         return Promise.resolve(errorDTO);
     }
 
-    async getRSEUsage(rucioAuthToken: string, rseName: string): Promise<RSEUsageDTO> {
+    async getRSEUsage(rucioAuthToken: string, rseName: string): Promise<ListRSEUsageDTO> {
         const endpoint = new GetRSEUsageEndpoint(rucioAuthToken, rseName);
-        const dto = await endpoint.fetch();
-        return dto;
+        const errorDTO = await endpoint.fetch();
+        if (!errorDTO) {
+            const listRSEUsageDTO: ListRSEUsageDTO = {
+                status: 'success',
+                stream: endpoint,
+            };
+            return listRSEUsageDTO;
+        }
+        return errorDTO;
     }
 }

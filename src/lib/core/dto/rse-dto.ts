@@ -41,6 +41,14 @@ export interface RSEAttributeDTO extends BaseDTO {
     attributes: RSEAttribute[];
 }
 
+/**
+ * The Data Transfer Object for the GetRSEUsageEndpoint which contains the stream of usage records, one per source
+ */
+export interface ListRSEUsageDTO extends BaseStreamableDTO {}
+
+/**
+ * Data Transfer Object for one usage record (one source) of an RSE
+ */
 export interface RSEUsageDTO extends BaseDTO {
     rse_id: string;
     rse: string;
