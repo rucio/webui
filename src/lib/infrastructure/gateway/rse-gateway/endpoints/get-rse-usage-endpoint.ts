@@ -62,6 +62,7 @@ export default class GetRSEUsageEndpoint extends BaseStreamableEndpoint<ListRSEU
             rse: string;
             source: string;
             used: number;
+            free: number | null;
             total: number;
             files: number;
             updated_at: string;

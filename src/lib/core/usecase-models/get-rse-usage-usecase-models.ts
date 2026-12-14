@@ -15,6 +15,7 @@ export interface GetRSEUsageResponse extends BaseResponseModel {
     rse: string;
     source: string;
     used: number;
+    free: number | null;
     total: number;
     files: number;
     updated_at: string;

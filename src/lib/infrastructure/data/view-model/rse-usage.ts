@@ -5,6 +5,7 @@ export interface RSEUsageViewModel extends BaseViewModel {
     rse: string;
     source: string;
     used: number;
+    free: number | null;
     total: number;
     files: number;
     updated_at: string;
@@ -16,6 +17,7 @@ export const getEmptyRSEUsageViewModel = (): RSEUsageViewModel => {
         rse: '',
         source: '',
         used: 0,
+        free: null,
         total: 0,
         files: 0,
         updated_at: '',
