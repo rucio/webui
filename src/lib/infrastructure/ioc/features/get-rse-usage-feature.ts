@@ -3,7 +3,7 @@ import { GetRSEUsageError, GetRSEUsageRequest, GetRSEUsageResponse } from '@/lib
 import { GetRSEUsageControllerParameters } from '@/lib/infrastructure/controller/get-rse-usage-controller';
 import GetRSEUsageController from '@/lib/infrastructure/controller/get-rse-usage-controller';
 import { RSEUsageViewModel } from '@/lib/infrastructure/data/view-model/rse-usage';
-import { BaseFeature, IOCSymbols } from '@/lib/sdk/ioc-helpers';
+import { BaseStreamableFeature, IOCSymbols } from '@/lib/sdk/ioc-helpers';
 import { FeatureKey } from '@/lib/core/entity/feature-config';
 import GATEWAYS from '@/lib/infrastructure/ioc/ioc-symbols-gateway';
 import CONTROLLERS from '@/lib/infrastructure/ioc/ioc-symbols-controllers';
@@ -15,7 +15,7 @@ import GetRSEUsageUseCase from '@/lib/core/use-case/get-rse-usage-usecase';
 
 import GetRSEUsagePresenter from '@/lib/infrastructure/presenter/get-rse-usage-presenter';
 
-export default class GetRSEUsageFeature extends BaseFeature<
+export default class GetRSEUsageFeature extends BaseStreamableFeature<
     GetRSEUsageControllerParameters,
     GetRSEUsageRequest,
     GetRSEUsageResponse,

@@ -1,10 +1,13 @@
-import { BaseEndpoint } from '@/lib/sdk/gateway-endpoints';
+import { BaseStreamableEndpoint } from '@/lib/sdk/gateway-endpoints';
 import { HTTPRequest } from '@/lib/sdk/http';
-import { RSEUsageDTO } from '@/lib/core/dto/rse-dto';
+import { ListRSEUsageDTO, RSEUsageDTO } from '@/lib/core/dto/rse-dto';
 
-export default class GetRSEUsageEndpoint extends BaseEndpoint<RSEUsageDTO> {
-    constructor(private rucioAuthToken: string, private rseName: string) {
-        super();
+/**
+ * Streams the usage of an RSE. Rucio returns one JSON object per line, one per usage source (e.g. rucio, storage, expired).
+ */
+export default class GetRSEUsageEndpoint extends BaseStreamableEndpoint<ListRSEUsageDTO, RSEUsageDTO> {
+    constructor(private readonly rucioAuthToken: string, private readonly rseName: string) {
+        super(true);
     }
 
     /**
@@ -12,13 +15,12 @@ export default class GetRSEUsageEndpoint extends BaseEndpoint<RSEUsageDTO> {
      */
     async initialize(): Promise<void> {
         await super.initialize();
-        this.url = `${this.rucioHost}/rses/${this.rseName}/usage`;
         const request: HTTPRequest = {
             method: 'GET',
-            url: this.url,
+            url: `${this.rucioHost}/rses/${this.rseName}/usage`,
             headers: {
                 'X-Rucio-Auth-Token': this.rucioAuthToken,
-                'Content-Type': 'application/json',
+                'Content-Type': 'application/x-json-stream',
             },
             body: null,
             params: undefined,
@@ -30,18 +32,12 @@ export default class GetRSEUsageEndpoint extends BaseEndpoint<RSEUsageDTO> {
     /**
      * @implements
      */
-    async reportErrors(statusCode: number, response: Response): Promise<RSEUsageDTO | undefined> {
-        const dto: RSEUsageDTO = {
+    async reportErrors(statusCode: number, response: Response): Promise<ListRSEUsageDTO | undefined> {
+        const dto: ListRSEUsageDTO = {
             status: 'error',
             errorCode: statusCode,
             errorType: 'gateway_endpoint_error',
-            rse: this.rseName,
-            rse_id: '',
-            source: '',
-            used: 0,
-            files: 0,
-            total: 0,
-            updated_at: '',
+            stream: null,
         };
 
         switch (statusCode) {
@@ -57,10 +53,11 @@ export default class GetRSEUsageEndpoint extends BaseEndpoint<RSEUsageDTO> {
     }
 
     /**
-     * @implements
+     * Converts one streamed usage record (one source) into an RSEUsageDTO
+     * @param response The individual usage object streamed from Rucio
      */
-    createDTO(data: any): RSEUsageDTO {
-        data = data as {
+    createDTO(response: Buffer): RSEUsageDTO {
+        const data = JSON.parse(JSON.parse(response.toString())) as {
             rse_id: string;
             rse: string;
             source: string;

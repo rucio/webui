@@ -9,8 +9,8 @@ import { withFeature } from '@/lib/infrastructure/adapters/with-feature';
 
 /**
  * GET /api/feature/get-rse-usage
- * Query params: rse
- * Returns storage usage information for a specific RSE
+ * Query params: rse (or rseName)
+ * Streams storage usage information for a specific RSE as NDJSON, one record per usage source
  */
 async function getHandler(request: NextRequest) {
     try {
@@ -23,7 +23,7 @@ async function getHandler(request: NextRequest) {
 
         const controller = appContainer.get<BaseController<GetRSEUsageControllerParameters, void>>(CONTROLLERS.GET_RSE_USAGE);
 
-        return executeAuthenticatedController(controller, { rseName });
+        return executeAuthenticatedController(controller, { rseName }, true);
     } catch (error) {
         console.error('Error in get-rse-usage:', error);
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

@@ -8,7 +8,7 @@ export interface GetRSEUsageRequest {
 }
 
 /**
- * @interface GetRSEUsageResponse represents the ResponseModel for get_rse_usage usecase
+ * @interface GetRSEUsageResponse represents the ResponseModel for get_rse_usage usecase, one per usage source
  */
 export interface GetRSEUsageResponse extends BaseResponseModel {
     rse_id: string;
