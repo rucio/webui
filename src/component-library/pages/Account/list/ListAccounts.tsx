@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
@@ -55,7 +55,7 @@ export const streamUrl = (f: AccountFilters): string => {
 export const ListAccounts = () => {
     const router = useRouter();
     const pathname = usePathname() ?? PATH;
-    const searchParams = useSearchParams();
+    const query = useSearchParams()?.toString() ?? '';
     const { toast } = useToast();
     const { update: updateSession } = useSession();
     // Permissions are set up after the session loads: until then, hide Create instead of checking too early.
@@ -63,8 +63,10 @@ export const ListAccounts = () => {
     const manageEnabled = useFeature('accounts.manage.core');
     const canCreate = isReady && manageEnabled && check('account', 'lifecycle');
 
-    const { onGridReady, streamingHook, startStreaming, stopStreaming, gridApi } = useTableStreaming<AccountListItemViewModel>();
-    const [filters, setFilters] = useState<AccountFilters>(() => filtersFromParams(searchParams ?? new URLSearchParams()));
+    const { onGridReady, streamingHook, startStreaming, stopStreaming, gridApi } = useTableStreaming<AccountListItemViewModel>(undefined, {
+        replaceRunning: true,
+    });
+    const [filters, setFilters] = useState<AccountFilters>(() => filtersFromParams(new URLSearchParams(query)));
     const [searched, setSearched] = useState<AccountFilters>(filters);
     const [finishedEmpty, setFinishedEmpty] = useState(false);
     const [isTipsOpen, setIsTipsOpen] = useState(false);
@@ -74,35 +76,59 @@ export const ListAccounts = () => {
     const { status, error } = streamingHook;
     const isRunning = status === StreamingStatus.RUNNING;
 
+    const previousQuery = useRef(query);
+    const submittedQuery = useRef<string | undefined>(undefined);
+    const started = useRef(false);
     const userStopped = useRef(false);
+    const wasRunning = useRef(false);
     const onStop = () => {
         userStopped.current = true;
         stopStreaming();
     };
 
-    const search = (f: AccountFilters, updateUrl: boolean) => {
-        if (updateUrl) {
-            const q = pageQuery(f);
+    const search = useCallback(
+        (next: AccountFilters) => {
+            if (!gridApi) return;
+            started.current = true;
+            setSearched(next);
+            setFinishedEmpty(false);
+            userStopped.current = false;
+            // If React is processing a finished stream, let the next stream determine whether the grid is empty.
+            wasRunning.current = isRunning;
+            startStreaming(streamUrl(next));
+        },
+        [gridApi, isRunning, startStreaming],
+    );
+
+    const submitSearch = () => {
+        const filterQuery = pageQuery(filters);
+        const nextQuery = filterQuery ? `${filterQuery}&autoSearch=true` : '';
+        if (nextQuery !== query || submittedQuery.current !== undefined) {
+            submittedQuery.current = nextQuery;
             // scroll: false keeps the page where it is, as the URL only records the filters.
-            router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+            router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
         }
-        setSearched(f);
-        setFinishedEmpty(false);
-        userStopped.current = false;
-        startStreaming(streamUrl(f));
+        search(filters);
     };
 
-    // Auto-start once the grid is ready, using the filters from the URL.
-    const started = useRef(false);
     useEffect(() => {
-        if (gridApi && !started.current) {
-            started.current = true;
-            search(filters, false);
+        const changed = previousQuery.current !== query;
+        if (!changed && (started.current || !gridApi)) return;
+
+        const fromUrl = filtersFromParams(new URLSearchParams(query));
+        if (changed) {
+            previousQuery.current = query;
+            const wasSubmitted = query === submittedQuery.current;
+            submittedQuery.current = undefined;
+            // A reflected submission already has its own search and may have newer draft edits.
+            if (wasSubmitted && started.current) return;
+            if (!wasSubmitted) setFilters(fromUrl);
         }
-    }, [gridApi]);
+        // All Accounts URLs load results, including existing links without autoSearch.
+        search(fromUrl);
+    }, [gridApi, query, search]);
 
     // Note when a finished stream produced no rows.
-    const wasRunning = useRef(false);
     useEffect(() => {
         if (isRunning) {
             wasRunning.current = true;
@@ -179,19 +205,13 @@ export const ListAccounts = () => {
             </div>
 
             <div className="rounded-lg bg-neutral-0 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 shadow-xs p-6">
-                <ListAccountsFilters
-                    filters={filters}
-                    onChange={setFilters}
-                    onSearch={() => search(filters, true)}
-                    onStop={onStop}
-                    isRunning={isRunning}
-                />
+                <ListAccountsFilters filters={filters} onChange={setFilters} onSearch={submitSearch} onStop={onStop} isRunning={isRunning} />
             </div>
 
             {streamFailed && (
                 <WarningField>
                     <span className="flex-1">{error?.message || 'Something went wrong while loading accounts.'}</span>
-                    <Button variant="neutral" size="sm" onClick={() => search(searched, false)}>
+                    <Button variant="neutral" size="sm" onClick={() => search(searched)}>
                         Retry
                     </Button>
                 </WarningField>
