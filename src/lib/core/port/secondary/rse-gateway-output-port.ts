@@ -1,4 +1,4 @@
-import { ListRSEsDTO, ListRSEUsageDTO, RSEAttributeDTO, RSEDetailsDTO, RSEProtocolDTO } from '@/lib/core/dto/rse-dto';
+import { ListRSEsDTO, ListRSEUsageDTO, RSEAttributeDTO, RSEDetailsDTO, RSEMutationDTO, RSEProtocolDTO } from '@/lib/core/dto/rse-dto';
 
 export default interface RSEGatewayOutputPort {
     /**
@@ -21,6 +21,15 @@ export default interface RSEGatewayOutputPort {
      * @param rseName The RSE to list attributes for.
      */
     getRSEAttributes(rucioAuthToken: string, rseName: string): Promise<RSEAttributeDTO>;
+
+    /**
+     * Create RSE attribute.
+     * @param rucioAuthToken A valid Rucio Auth Token.
+     * @param rseName The RSE to create attribute for.
+     * @param key Key of attribute to add.
+     * @param value Value of attribute to add.
+     */
+    addRSEAttribute(rucioAuthToken: string, rseName: string, key: string, value: string): Promise<RSEMutationDTO>;
 
     /**
      * Streams the RSEs for the given RSE Expression.

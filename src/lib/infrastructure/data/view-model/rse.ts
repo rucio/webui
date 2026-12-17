@@ -15,6 +15,8 @@ export interface RSEAttributeViewModel extends BaseViewModel {
 
 export interface RSEAccountUsageViewModel extends RSEAccountUsage, BaseViewModel {}
 
+export interface AddRSEAttributeViewModel extends BaseViewModel {}
+
 export function generateEmptyRSEAccountUsageViewModel(): RSEAccountUsageViewModel {
     return {
         status: 'error',

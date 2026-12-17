@@ -37,6 +37,14 @@ export type RucioPermissions = {
          */
         action: 'list' | 'view' | 'manage' | 'lifecycle';
     };
+    rse: {
+        dataType: { account: string };
+        /**
+         * Actions on the RSE resource
+         * - add_attribute: add new attribute to RSE
+         */
+        action: 'add_attribute';
+    };
 };
 
 /**
