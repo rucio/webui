@@ -13,9 +13,9 @@ import {
     isValidAccountAttribute,
     isValidEmail,
     toAttributeValueString,
-    toValidationError,
     IDENTITY_TYPE_HINTS,
 } from '@/lib/core/utils/account-validation';
+import { toValidationError } from '@/lib/core/utils/validation';
 import { AccountUpdateOptions, IDENTITY_TYPES } from '@/lib/core/entity/account';
 import { AccountStatus } from '@/lib/core/entity/rucio';
 
