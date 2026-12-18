@@ -59,3 +59,8 @@ export interface RSEUsageDTO extends BaseDTO {
     files: number;
     updated_at: string;
 }
+
+/**
+ * DTO for RSE mutations (create/delete attribute for now). Rucio returns `Created` text or an empty body.
+ */
+export interface RSEMutationDTO extends BaseDTO {}

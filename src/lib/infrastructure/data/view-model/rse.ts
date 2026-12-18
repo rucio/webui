@@ -15,6 +15,11 @@ export interface RSEAttributeViewModel extends BaseViewModel {
 
 export interface RSEAccountUsageViewModel extends RSEAccountUsage, BaseViewModel {}
 
+export interface RSEMutationViewModel extends BaseViewModel {}
+
+export type AddRSEAttributeViewModel = RSEMutationViewModel;
+export type DeleteRSEAttributeViewModel = RSEMutationViewModel;
+
 export function generateEmptyRSEAccountUsageViewModel(): RSEAccountUsageViewModel {
     return {
         status: 'error',
@@ -75,5 +80,11 @@ export function generateEmptyRSEProtocolViewModel(): RSEProtocolViewModel {
     return {
         status: 'error',
         protocols: [],
+    };
+}
+
+export function generateEmptyRSEMutationViewModel(): RSEMutationViewModel {
+    return {
+        status: 'error',
     };
 }

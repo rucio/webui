@@ -1,9 +1,9 @@
 'use client';
 
 import { CopyableHeading, Heading } from '@/component-library/atoms/misc/Heading';
-import { RSEAttributeViewModel, RSEDetailsViewModel } from '@/lib/infrastructure/data/view-model/rse';
-import { useQuery } from '@tanstack/react-query';
-import { useToast } from '@/lib/infrastructure/hooks/useToast';
+import { AddRSEAttributeViewModel, DeleteRSEAttributeViewModel, RSEAttributeViewModel, RSEDetailsViewModel } from '@/lib/infrastructure/data/view-model/rse';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast, useToast } from '@/lib/infrastructure/hooks/useToast';
 import { BaseViewModelValidator } from '@/component-library/features/utils/BaseViewModelValidator';
 import { LoadingPage } from '@/component-library/pages/system/LoadingPage';
 import { KeyValueWrapper } from '@/component-library/features/key-value/KeyValueWrapper';
@@ -17,6 +17,13 @@ import { WarningField } from '@/component-library/features/fields/WarningField';
 import { RSEDetailsProtocol } from '@/lib/core/entity/rucio';
 import { InfoField } from '@/component-library/features/fields/InfoField';
 import { Divider } from '@/component-library/atoms/misc/Divider';
+import { Button } from '@/component-library/atoms/form/button';
+import { HiPlus } from 'react-icons/hi';
+import { AddRSEAttributeDialog, DeleteRSEAttributeDialog } from '@/component-library/features/mutations';
+import { useState } from 'react';
+import { usePermissions } from '@/lib/infrastructure/hooks/usePermissions';
+import { invalidateForMutation, QUERY_KEYS } from '@/lib/infrastructure/query';
+import { isValidRSEAttribute } from '@/lib/core/utils/rse-validation';
 
 /**
  * A responsive divider component for RSE sections.
@@ -74,23 +81,121 @@ const DetailsRSEKeyValues = ({ meta }: { meta: RSEDetailsViewModel }) => {
     );
 };
 
-const DetailsRSEAttributes = ({ attributes }: { attributes: RSEAttributeViewModel }) => {
+const DetailsRSEAttributes = ({ attributes, rseName }: { attributes: RSEAttributeViewModel; rseName: string }) => {
+    const { check, isReady } = usePermissions();
+    const userCanAddRSEAttribute = isReady ? check('rse', 'add_attribute') : false;
+    const userCanDeleteRSEAttribute = isReady ? check('rse', 'delete_attribute') : false;
+    const queryClient = useQueryClient();
+
+    const [isAddAttributeDialogOpen, setIsAddAttributeDialogOpen] = useState<boolean>(false);
+    const openAddAttributeDialog = () => setIsAddAttributeDialogOpen(true);
+    const closeAddAttributeDialog = () => setIsAddAttributeDialogOpen(false);
+
+    const [attributeToDeleteKey, setAttributeToDeleteKey] = useState<string>('');
+    const [isDeleteAttributeDialogOpen, setIsDeleteAttributeDialogOpen] = useState<boolean>(false);
+    const openDeleteAttributeDialog = () => setIsDeleteAttributeDialogOpen(true);
+    const closeDeleteAttributeDialog = () => setIsDeleteAttributeDialogOpen(false);
+
+    const ATTRIBUTE_RULE = 'Use up to 30 letters, digits, and - _ \\ / . characters';
+    const validateAttribute = (s: string) => (isValidRSEAttribute(s) ? undefined : ATTRIBUTE_RULE);
+
+    const addAttributeMutation = useMutation({
+        mutationFn: async ({ rseName, key, value }: { rseName: string; key: string; value: string }) => {
+            const res = await fetch('/api/feature/add-rse-attribute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rseName: rseName, key: key, value: value }),
+            });
+            const viewModel: AddRSEAttributeViewModel = await res.json();
+            if (!res.ok || viewModel.status !== 'success') throw viewModel;
+            return viewModel;
+        },
+        onSuccess: () => {
+            invalidateForMutation(queryClient, 'add-rse-attribute');
+            closeAddAttributeDialog();
+            toast({ variant: 'success', title: 'Attribute added' });
+        },
+        onError: (error: AddRSEAttributeViewModel) => {
+            toast({ variant: 'error', title: 'Failed to add attribute', description: error.message || 'Failed to add attribute' });
+        },
+    });
+
+    const deleteAttributeMutation = useMutation({
+        mutationFn: async ({ rseName, key }: { rseName: string, key: string }) => {
+            const res = await fetch(`/api/feature/delete-rse-attribute`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rseName: rseName, key: key }),
+            });
+            const viewModel: DeleteRSEAttributeViewModel = await res.json();
+            if (!res.ok || viewModel.status !== 'success') throw viewModel;
+            return viewModel;
+        },
+        onSuccess: () => {
+            invalidateForMutation(queryClient, 'delete-rse-attribute');
+            closeDeleteAttributeDialog();
+            toast({ variant: 'success', title: 'Attribute deleted' });
+        },
+        onError: () => {
+            toast({ variant: 'error', title: 'Failed to delete attribute' });
+        },
+    })
+
+    const busy = addAttributeMutation.isPending || deleteAttributeMutation.isPending;
+
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center">
                 <Heading text="Attributes" size="md" />
                 {attributes.attributes.length > 0 && (
-                    <span className="text-sm font-medium text-neutral-600 dark:text-neutral-400">{attributes.attributes.length}</span>
+                    <span className="ms-5 text-sm font-medium text-neutral-600 dark:text-neutral-400">{attributes.attributes.length}</span>
+                )}
+                {userCanAddRSEAttribute && (
+                    <Button className="shrink-0 ms-auto" onClick={openAddAttributeDialog}>
+                        <HiPlus className="mr-1 h-4 w-4" />
+                        Add attribute
+                    </Button>
                 )}
             </div>
             {attributes.attributes.length !== 0 ? (
                 <div className="rounded-lg bg-neutral-0 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 shadow-xs overflow-hidden h-[calc(100vh-20rem)]">
-                    <DetailsRSEAttributesTable viewModel={attributes} />
+                    <DetailsRSEAttributesTable
+                        attributes={attributes.attributes}
+                        isAdmin={userCanDeleteRSEAttribute}
+                        onDelete={(attribute) => {
+                            openDeleteAttributeDialog();
+                            setAttributeToDeleteKey(attribute.key)
+                        }}
+                        busy={busy}
+                    />
                 </div>
             ) : (
                 <InfoField>
                     <span>No attributes found.</span>
                 </InfoField>
+            )}
+
+            {userCanAddRSEAttribute && (
+                <AddRSEAttributeDialog
+                    open={isAddAttributeDialogOpen}
+                    onOpenChange={setIsAddAttributeDialogOpen}
+                    rseName={rseName}
+                    validateKey={validateAttribute}
+                    validateValue={validateAttribute}
+                    onConfirm={(key, value) => addAttributeMutation.mutate({ rseName, key, value })}
+                    existingKeys={attributes.attributes.map(a => a.key)}
+                    loading={addAttributeMutation.isPending}
+                />
+            )}
+            {userCanDeleteRSEAttribute && (
+                <DeleteRSEAttributeDialog
+                    open={isDeleteAttributeDialogOpen}
+                    onOpenChange={setIsDeleteAttributeDialogOpen}
+                    rseName={rseName}
+                    attributeKey={attributeToDeleteKey}
+                    onConfirm={() => deleteAttributeMutation.mutate({ rseName, key: attributeToDeleteKey })}
+                    loading={deleteAttributeMutation.isPending}
+                />
             )}
         </div>
     );
@@ -173,13 +278,12 @@ export const DetailsRSE = (props: DetailsRSEProps) => {
         return null;
     };
 
-    const attributesQueryKey = ['attributes'];
     const {
         data: attributes,
         error: attributesError,
         isFetching: isAttributesFetching,
     } = useQuery<RSEAttributeViewModel>({
-        queryKey: attributesQueryKey,
+        queryKey: QUERY_KEYS.RSE_ATTRIBUTES,
         queryFn: queryAttributes,
         retry: false,
         refetchOnWindowFocus: false,
@@ -212,7 +316,7 @@ export const DetailsRSE = (props: DetailsRSEProps) => {
                     </header>
                     <DetailsRSEKeyValues meta={meta} />
                     <DetailsRSEProtocols protocols={meta.protocols} />
-                    {!isAttributesFetching && attributes !== undefined && <DetailsRSEAttributes attributes={attributes} />}
+                    {attributes !== undefined && <DetailsRSEAttributes attributes={attributes} rseName={props.name} />}
                 </div>
             </div>
         </main>

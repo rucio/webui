@@ -1,7 +1,8 @@
 import { injectable } from 'inversify';
 import { BaseSingleEndpointUseCase } from '@/lib/sdk/usecase';
 import { AuthenticatedRequestModel } from '@/lib/sdk/usecase-models';
-import { checkAccountName, checkRseExpression, checkBytes, toValidationError } from '@/lib/core/utils/account-validation';
+import { checkAccountName, checkRseExpression, checkBytes } from '@/lib/core/utils/account-validation';
+import { toValidationError } from '@/lib/core/utils/validation';
 
 import { SetAccountLimitError, SetAccountLimitRequest, SetAccountLimitResponse } from '@/lib/core/usecase-models/set-account-limit-usecase-models';
 import { SetAccountLimitInputPort, type SetAccountLimitOutputPort } from '@/lib/core/port/primary/set-account-limit-ports';

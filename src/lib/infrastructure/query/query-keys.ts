@@ -27,6 +27,9 @@ export const QUERY_KEYS = {
     /** Names of every RSE, loaded when the account quota dialog opens */
     RSE_NAMES: ['rse-names'] as const,
 
+    /** Attributes of every RSE, loaded when RSE page opens */
+    RSE_ATTRIBUTES: ['rse-attributes'] as const,
+
     /** Root of every account query (info, attributes, identities, quotas); see `accountKeys` */
     ACCOUNT: ['account'] as const,
 } as const;
