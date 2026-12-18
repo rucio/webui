@@ -6,6 +6,7 @@ import { PermissionRules } from './permission-schema';
 export const adminRSETemplate = (): Pick<PermissionRules, 'rse'> => ({
     rse: {
         add_attribute: true,
+        delete_attribute: true,
     },
 });
 
@@ -15,5 +16,6 @@ export const adminRSETemplate = (): Pick<PermissionRules, 'rse'> => ({
 export const userRSETemplate = (): Pick<PermissionRules, 'rse'> => ({
     rse: {
         add_attribute: false,
+        delete_attribute: false,
     },
 });

@@ -43,4 +43,5 @@ export const INVALIDATION_MAP: Record<string, readonly InvalidationEntry[]> = {
     'delete-account-limit': [(vars: AccountVars) => accountKeys.quotas(vars.account)],
 
     'add-rse-attribute': [QUERY_KEYS.RSE_ATTRIBUTES],
+    'delete-rse-attribute': [QUERY_KEYS.RSE_ATTRIBUTES],
 };

@@ -10,6 +10,7 @@ const INPUT_PORT = {
     GET_RSE_ATTRIBUTES: Symbol.for('GetRSEAttributesInputPort'),
     GET_RSE_PROTOCOLS: Symbol.for('GetRSEProtocolsInputPort'),
     ADD_RSE_ATTRIBUTE: Symbol.for('AddRSEAttributeInputPort'),
+    DELETE_RSE_ATTRIBUTE: Symbol.for('DeleteRSEAttributeInputPort'),
     GET_SUBSCRIPTION: Symbol.for('GetSubscriptionInputPort'),
     LIST_ACCOUNT_RSE_QUOTAS: Symbol.for('ListAccountRSEQuotasInputPort'),
     LIST_ACCOUNTS: Symbol.for('ListAccountsInputPort'),

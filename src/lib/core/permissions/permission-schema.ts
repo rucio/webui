@@ -42,8 +42,9 @@ export type RucioPermissions = {
         /**
          * Actions on the RSE resource
          * - add_attribute: add new attribute to RSE
+         * - delete_attribute: delete attribute from RSE
          */
-        action: 'add_attribute';
+        action: 'add_attribute' | 'delete_attribute';
     };
 };
 

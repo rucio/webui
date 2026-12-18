@@ -29,7 +29,6 @@ export class AddRSEAttributeUseCase
 
     async makeGatewayRequest(requestModel: AuthenticatedRequestModel<AddRSEAttributeRequest>): Promise<RSEMutationDTO> {
         const { rucioAuthToken, rseName, key, value } = requestModel;
-        console.log('REQUEST MODEL: ', requestModel);
         return this.gateway.addRSEAttribute(rucioAuthToken, rseName, key, value);
     }
 

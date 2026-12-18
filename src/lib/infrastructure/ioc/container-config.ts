@@ -47,6 +47,7 @@ import GetRSEProtocolsFeature from './features/get-rse-protocols-feature';
 import GetRSEAttributesFeature from './features/get-rse-attributes-feature';
 import ListRSEsFeature from './features/list-rses-feature';
 import AddRSEAttributeFeature from './features/add-rse-attribute-feature';
+import DeleteRSEAttributeFeature from '@/lib/infrastructure/ioc/features/delete-rse-attribute-feature';
 import ListAllRSEsFeature from './features/list-all-rses-feature';
 import GetSiteHeaderFeature from './features/get-site-header-feature';
 import ListSubscriptionRuleStatesFeature from './features/list-subscription-rule-states-feature';
@@ -142,6 +143,7 @@ const rseFeatures = [
     new GetRSEAttributesFeature(appContainer),
     new GetRSEUsageFeature(appContainer),
     new AddRSEAttributeFeature(appContainer),
+    new DeleteRSEAttributeFeature(appContainer),
 ];
 loadFeaturesSync(appContainer, rseFeatures);
 

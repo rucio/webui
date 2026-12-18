@@ -1,7 +1,7 @@
 'use client';
 
 import { CopyableHeading, Heading } from '@/component-library/atoms/misc/Heading';
-import { AddRSEAttributeViewModel, RSEAttributeViewModel, RSEDetailsViewModel } from '@/lib/infrastructure/data/view-model/rse';
+import { AddRSEAttributeViewModel, DeleteRSEAttributeViewModel, RSEAttributeViewModel, RSEDetailsViewModel } from '@/lib/infrastructure/data/view-model/rse';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast, useToast } from '@/lib/infrastructure/hooks/useToast';
 import { BaseViewModelValidator } from '@/component-library/features/utils/BaseViewModelValidator';
@@ -19,7 +19,7 @@ import { InfoField } from '@/component-library/features/fields/InfoField';
 import { Divider } from '@/component-library/atoms/misc/Divider';
 import { Button } from '@/component-library/atoms/form/button';
 import { HiPlus } from 'react-icons/hi';
-import { AddRSEAttributeDialog } from '@/component-library/features/mutations';
+import { AddRSEAttributeDialog, DeleteRSEAttributeDialog } from '@/component-library/features/mutations';
 import { useState } from 'react';
 import { usePermissions } from '@/lib/infrastructure/hooks/usePermissions';
 import { invalidateForMutation, QUERY_KEYS } from '@/lib/infrastructure/query';
@@ -81,14 +81,20 @@ const DetailsRSEKeyValues = ({ meta }: { meta: RSEDetailsViewModel }) => {
     );
 };
 
-const DetailsRSEAttributes = ({ attributes, name }: { attributes: RSEAttributeViewModel; name: string }) => {
+const DetailsRSEAttributes = ({ attributes, rseName }: { attributes: RSEAttributeViewModel; rseName: string }) => {
     const { check, isReady } = usePermissions();
     const userCanAddRSEAttribute = isReady ? check('rse', 'add_attribute') : false;
+    const userCanDeleteRSEAttribute = isReady ? check('rse', 'delete_attribute') : false;
     const queryClient = useQueryClient();
 
     const [isAddAttributeDialogOpen, setIsAddAttributeDialogOpen] = useState<boolean>(false);
     const openAddAttributeDialog = () => setIsAddAttributeDialogOpen(true);
     const closeAddAttributeDialog = () => setIsAddAttributeDialogOpen(false);
+
+    const [attributeToDeleteKey, setAttributeToDeleteKey] = useState<string>('');
+    const [isDeleteAttributeDialogOpen, setIsDeleteAttributeDialogOpen] = useState<boolean>(false);
+    const openDeleteAttributeDialog = () => setIsDeleteAttributeDialogOpen(true);
+    const closeDeleteAttributeDialog = () => setIsDeleteAttributeDialogOpen(false);
 
     const ATTRIBUTE_RULE = 'Use up to 30 letters, digits, and - _ \\ / . characters';
     const validateAttribute = (s: string) => (isValidRSEAttribute(s) ? undefined : ATTRIBUTE_RULE);
@@ -114,6 +120,29 @@ const DetailsRSEAttributes = ({ attributes, name }: { attributes: RSEAttributeVi
         },
     });
 
+    const deleteAttributeMutation = useMutation({
+        mutationFn: async ({ rseName, key }: { rseName: string, key: string }) => {
+            const res = await fetch(`/api/feature/delete-rse-attribute`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rseName: rseName, key: key }),
+            });
+            const viewModel: DeleteRSEAttributeViewModel = await res.json();
+            if (!res.ok || viewModel.status !== 'success') throw viewModel;
+            return viewModel;
+        },
+        onSuccess: () => {
+            invalidateForMutation(queryClient, 'delete-rse-attribute');
+            closeDeleteAttributeDialog();
+            toast({ variant: 'success', title: 'Attribute deleted' });
+        },
+        onError: () => {
+            toast({ variant: 'error', title: 'Failed to delete attribute' });
+        },
+    })
+
+    const busy = addAttributeMutation.isPending || deleteAttributeMutation.isPending;
+
     return (
         <div className="space-y-4">
             <div className="flex items-center">
@@ -130,7 +159,15 @@ const DetailsRSEAttributes = ({ attributes, name }: { attributes: RSEAttributeVi
             </div>
             {attributes.attributes.length !== 0 ? (
                 <div className="rounded-lg bg-neutral-0 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 shadow-xs overflow-hidden h-[calc(100vh-20rem)]">
-                    <DetailsRSEAttributesTable viewModel={attributes} />
+                    <DetailsRSEAttributesTable
+                        attributes={attributes.attributes}
+                        isAdmin={userCanDeleteRSEAttribute}
+                        onDelete={(attribute) => {
+                            openDeleteAttributeDialog();
+                            setAttributeToDeleteKey(attribute.key)
+                        }}
+                        busy={busy}
+                    />
                 </div>
             ) : (
                 <InfoField>
@@ -142,12 +179,22 @@ const DetailsRSEAttributes = ({ attributes, name }: { attributes: RSEAttributeVi
                 <AddRSEAttributeDialog
                     open={isAddAttributeDialogOpen}
                     onOpenChange={setIsAddAttributeDialogOpen}
-                    rseName={name}
+                    rseName={rseName}
                     validateKey={validateAttribute}
                     validateValue={validateAttribute}
-                    onConfirm={(key, value) => addAttributeMutation.mutate({ rseName: name, key, value })}
+                    onConfirm={(key, value) => addAttributeMutation.mutate({ rseName, key, value })}
                     existingKeys={attributes.attributes.map(a => a.key)}
                     loading={addAttributeMutation.isPending}
+                />
+            )}
+            {userCanDeleteRSEAttribute && (
+                <DeleteRSEAttributeDialog
+                    open={isDeleteAttributeDialogOpen}
+                    onOpenChange={setIsDeleteAttributeDialogOpen}
+                    rseName={rseName}
+                    attributeKey={attributeToDeleteKey}
+                    onConfirm={() => deleteAttributeMutation.mutate({ rseName, key: attributeToDeleteKey })}
+                    loading={deleteAttributeMutation.isPending}
                 />
             )}
         </div>
@@ -269,7 +316,7 @@ export const DetailsRSE = (props: DetailsRSEProps) => {
                     </header>
                     <DetailsRSEKeyValues meta={meta} />
                     <DetailsRSEProtocols protocols={meta.protocols} />
-                    {attributes !== undefined && <DetailsRSEAttributes attributes={attributes} name={props.name} />}
+                    {attributes !== undefined && <DetailsRSEAttributes attributes={attributes} rseName={props.name} />}
                 </div>
             </div>
         </main>

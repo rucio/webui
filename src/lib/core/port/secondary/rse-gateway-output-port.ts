@@ -32,6 +32,14 @@ export default interface RSEGatewayOutputPort {
     addRSEAttribute(rucioAuthToken: string, rseName: string, key: string, value: string): Promise<RSEMutationDTO>;
 
     /**
+     * Delete RSE attribute.
+     * @param rucioAuthToken A valid Rucio Auth Token.
+     * @param rseName The RSE which attribute is going to be deleted.
+     * @param key Key of the attribute to be deleted.
+     */
+    deleteRSEAttribute(rucioAuthToken: string, rseName: string, key: string): Promise<RSEMutationDTO>;
+
+    /**
      * Streams the RSEs for the given RSE Expression.
      * @param rucioAuthToken A valid Rucio Auth Token.
      * @param rseExpression The RSE Expression to list RSEs for.

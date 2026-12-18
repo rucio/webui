@@ -11,6 +11,7 @@ const CONTROLLERS = {
     GET_RSE_ATTRIBUTES: Symbol.for('GetRSEAttributesController'),
     GET_RSE_PROTOCOLS: Symbol.for('GetRSEProtocolsController'),
     ADD_RSE_ATTRIBUTE: Symbol.for('AddRSEAttributeController'),
+    DELETE_RSE_ATTRIBUTE: Symbol.for('DeleteRSEAttributeController'),
     GET_SUBSCRIPTION: Symbol.for('GetSubscriptionController'),
     LIST_ACCOUNT_RSE_QUOTAS: Symbol.for('ListAccountRSEQuotasController'),
     LIST_ACCOUNTS: Symbol.for('ListAccountsController'),

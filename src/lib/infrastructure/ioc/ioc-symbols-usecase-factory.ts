@@ -12,6 +12,7 @@ const USECASE_FACTORY = {
     GET_RSE_ATTRIBUTES: Symbol.for('Factory<GetRSEAttributesUseCase>'),
     GET_RSE_PROTOCOLS: Symbol.for('Factory<GetRSEProtocolsUseCase>'),
     ADD_RSE_ATTRIBUTE: Symbol.for('Factory<AddRSEAttributeUseCase>'),
+    DELETE_RSE_ATTRIBUTE: Symbol.for('Factory<DeleteRSEAttributeUseCase>'),
     GET_SUBSCRIPTION: Symbol.for('Factory<GetSubscriptionUseCase>'),
     LIST_ACCOUNT_RSE_QUOTAS: Symbol.for('Factory<ListAccountRSEQuotasUseCase>'),
     LIST_ACCOUNTS: Symbol.for('Factory<ListAccountsUseCase>'),

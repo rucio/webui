@@ -7,6 +7,7 @@ import GetRSEAttributesEndpoint from '@/lib/infrastructure/gateway/rse-gateway/e
 import GetRSEProtocolsEndpoint from '@/lib/infrastructure/gateway/rse-gateway/endpoints/get-rse-protocols-endpoint';
 import GetRSEUsageEndpoint from '@/lib/infrastructure/gateway/rse-gateway/endpoints/get-rse-usage-endpoint';
 import AddRSEAttributeEndpoint from '@/lib/infrastructure/gateway/rse-gateway/endpoints/add-rse-attribute-endpoint';
+import DeleteRSEAttributeEndpoint from '@/lib/infrastructure/gateway/rse-gateway/endpoints/delete-rse-attribute-endpoint';
 
 @injectable()
 export default class RSEGateway implements RSEGatewayOutputPort {
@@ -30,6 +31,12 @@ export default class RSEGateway implements RSEGatewayOutputPort {
 
     async addRSEAttribute(rucioAuthToken: string, rseName: string, key: string, value: string): Promise<RSEMutationDTO> {
         const endpoint = new AddRSEAttributeEndpoint(rucioAuthToken, rseName, key, value);
+        const dto = await endpoint.fetch();
+        return dto;
+    }
+
+    async deleteRSEAttribute(rucioAuthToken: string, rseName: string, key: string): Promise<RSEMutationDTO> {
+        const endpoint = new DeleteRSEAttributeEndpoint(rucioAuthToken, rseName, key);
         const dto = await endpoint.fetch();
         return dto;
     }
