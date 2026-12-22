@@ -74,16 +74,7 @@ export abstract class BaseStreamableEndpoint<TDTO extends BaseStreamableDTO, TSt
         const { type, content } = await this.streamingGateway.getJSONChunks(this.request, this.streamAsNDJSON);
         if (type == 'response') {
             const response = content as Response;
-            const commonErrors = await handleCommonGatewayEndpointErrors(response.status, response);
-            if (commonErrors) {
-                return commonErrors as TDTO;
-            }
-
-            const error = await this.reportErrors(response.status, response);
-            if (error) {
-                return error;
-            }
-            return;
+            return resolveGatewayError<TDTO>(response, (statusCode, res) => this.reportErrors(statusCode, res));
         }
         const stream = content as PassThrough;
         stream.pipe(this);
@@ -200,19 +191,7 @@ export abstract class BaseEndpoint<TDTO extends BaseDTO> {
 
         const response: Response = await fetch(preparedRequest.url, preparedRequest.requestArgs);
         if (!response.ok) {
-            const commonErrors = await handleCommonGatewayEndpointErrors(response.status, response);
-            if (commonErrors) {
-                return commonErrors as TDTO;
-            }
-
-            const error = await this.reportErrors(response.status, response);
-            if (error) {
-                return error;
-            }
-            return {
-                status: 'error',
-                errorMessage: `An error occurred while fetching ${this.request.url}`,
-            } as TDTO;
+            return resolveGatewayError<TDTO>(response, (statusCode, res) => this.reportErrors(statusCode, res));
         } else {
             try {
                 if (!this.parsedBodyAsText) {
@@ -236,14 +215,40 @@ export abstract class BaseEndpoint<TDTO extends BaseDTO> {
 }
 
 /**
- * Reports any common errors that occurred during the Gateway request.
- * Handles HTTP status codes 400, 401, 406 and 500.
+ * HTTP status codes that are always reported by `handleCommonGatewayEndpointErrors`.
+ * For any other status code, the `reportErrors` function of the endpoint is asked first.
+ */
+const COMMON_ERROR_STATUS_CODES = [400, 401, 404, 406, 500];
+
+/**
+ * Turns an error response into a data transfer object (DTO).
+ * An endpoint-specific error takes precedence over the generic unknown error.
+ * @param response The response object returned by the API.
+ * @param reportErrors The `reportErrors` function of the endpoint.
+ * @returns A promise that resolves to a data transfer object (DTO) containing the error.
+ */
+async function resolveGatewayError<TDTO extends BaseDTO>(
+    response: Response,
+    reportErrors: (statusCode: number, response: Response) => Promise<TDTO | undefined>,
+): Promise<TDTO> {
+    // The body can only be read once, so the common handler works on a copy.
+    const commonError = await handleCommonGatewayEndpointErrors<TDTO>(response.status, response.clone());
+    if (COMMON_ERROR_STATUS_CODES.includes(response.status)) {
+        return commonError;
+    }
+
+    const error = await reportErrors(response.status, response);
+    return error ? { ...error, errorClass: error.errorClass ?? commonError.errorClass } : commonError;
+}
+
+/**
+ * Describes an error response from the details in its body and headers.
+ * Status codes other than 400, 401, 404 and 406 are described as an unknown error.
  * @param statusCode The HTTP status code returned by the API.
  * @param response The response object returned by the API.
- * @returns A promise that resolves to the API response as a data transfer object (DTO) containing the error,
- * or `undefined` if the error could not be identified clearly.
+ * @returns A promise that resolves to the API response as a data transfer object (DTO) containing the error.
  */
-async function handleCommonGatewayEndpointErrors<TDTO extends BaseDTO>(statusCode: number, response: Response): Promise<TDTO | undefined> {
+async function handleCommonGatewayEndpointErrors<TDTO extends BaseDTO>(statusCode: number, response: Response): Promise<TDTO> {
     const dto: TDTO = {
         status: 'error',
         errorName: BaseHttpErrorTypes.UNKNOWN_ERROR.errorName,
