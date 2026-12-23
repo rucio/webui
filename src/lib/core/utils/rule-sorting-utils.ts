@@ -55,7 +55,7 @@ export function ruleActivityComparator(valueA: number, valueB: number, nodeA: an
  * Sort function for arrays of rules that prioritizes rules with active issues
  */
 export function sortRulesByActivity<T extends RuleWithActivity>(rules: T[]): T[] {
-    return rules.sort((a, b) => {
+    return rules.slice().sort((a, b) => {
         const scoreA = calculateRuleActivityScore(a);
         const scoreB = calculateRuleActivityScore(b);
 
