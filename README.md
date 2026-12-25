@@ -113,7 +113,6 @@ All variables are validated with Zod in [`src/lib/infrastructure/config/env.serv
 | `VO_DEFAULT` | Short name of the default VO | `def` |
 | `NODE_TLS_REJECT_UNAUTHORIZED` | `1` requires `SERVER_CA_BUNDLE` or `NODE_EXTRA_CA_CERTS` to be set | |
 | `SERVER_CA_BUNDLE` / `NODE_EXTRA_CA_CERTS` | CA bundle that verifies the Rucio servers' certificates | |
-| `PARAMS_ENCODING_ENABLED` | Encode URL parameters sent to Rucio (DID names with `/` or `+`) | `false` |
 | `RULE_ACTIVITY` | Activity of rules created in the WebUI | `User Subscriptions` |
 | `LIST_DIDS_INITIAL_PATTERN` | Initial pattern on the DID list page, e.g. `scope:name` | |
 | `FEATURE_DDM_DASHBOARD` / `DDM_DASHBOARD_BASE_URL` | Links to a DDM Grafana dashboard; the URL is required when enabled | `false` |
